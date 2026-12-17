@@ -1,4 +1,4 @@
-from typing import Literal
+from typing import Literal, Optional
 from pydantic import BaseModel, Field
 
 class ProposalInput(BaseModel):
@@ -47,5 +47,4 @@ class CouncilResult(BaseModel):
     proposal:ProposalInput
     memo:DecisionMemo
     trace:list[AgentStepTrace] = Field(..., description="The trace of the ai council decision making process")
-    run_id:str|None=None
-
+    run_id:Optional[str] = None
