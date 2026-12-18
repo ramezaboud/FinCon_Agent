@@ -1,1 +1,2 @@
 pydantic==2.14.4
+langchain-core==1.9.5
