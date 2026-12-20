@@ -44,3 +44,46 @@ def search_policies_text(
     lines = [f"{policy['id']} {policy['topic']}: {policy['rules']} {' '.join(policy.get('clauses', []))}" for policy in top_items]
 
     return "\n".join(lines)
+
+
+def check_policy(topic:str) -> str:
+    """lookup internal delegation of authority and regulatirty complaince tools"""
+
+    return search_policies_text(topic)
+
+
+def calculate_financial(amount:float,
+                        expected_annual_benefit:float,
+                        project_years:int,
+                        discount_rate:float = 0.10) -> str:
+    """calculate exact DOA APPROVAL TIER, NPV (10% discount), ROI and Payback Period for a given project"""
+
+    metrics = compute_financial_metrics(amount,
+                                        expected_annual_benefit,
+                                        project_years)
+
+    doa_teir = get_doa_tier(amount)
+
+    return json.dumps({"doa_tier": doa_teir, **metrics}, indent=2)
+
+
+@tool
+def web_search(query:str)-> str:
+    """search the web for vendor reputation, SaaS compplance or marckting pricing"""
+
+    try:
+        from ddgs import DDGS   #DUCDUCO Search
+
+        with DDGS() as ddgs:
+            results = list(ddgs.text(query, max_results=5))
+        if not results:
+            return "No results fount for query: " + query
+        
+        formatted = [{
+            f"{r.get('item','result')} : {r.get('body','')} (URL: {r.get('url','')})" for r in results
+        }]
+
+        return "\n".join(formatted)
+    
+    except Exception as e:
+        return f"Error during web search: {str(e)}"
