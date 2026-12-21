@@ -3,3 +3,5 @@ langchain-core==1.9.5
 langchain==1.7.0
 ddgs==9.16.1
 langgraph-supervisor==0.0.31
+pydantic-settings==2.16.4
+langchain-groq==1.2.1
