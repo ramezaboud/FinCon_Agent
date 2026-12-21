@@ -1,2 +1,47 @@
-/fin_agent
-/.env
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Virtual / conda environments
+fin_agent/
+venv/
+.venv/
+env/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Vector stores / indexes / local DBs
+chroma_db/
+.chroma/
+faiss_index/
+*.faiss
+*.sqlite3
+*.db
+
+# Data, models, outputs (شيل السطر لو عايز ترفع الملف ده)
+data/raw/
+*.pkl
+*.pt
+*.bin
+*.gguf
+outputs/
+logs/
+*.log
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
