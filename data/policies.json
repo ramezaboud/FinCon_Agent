@@ -1,0 +1,32 @@
+[
+  {
+    "id": "POL-DOA-01",
+    "topic": "Delegation of Authority (DoA) Approval Limits",
+    "keywords": ["doa", "approval", "capex", "budget", "limit", "threshold", "cfo", "board"],
+    "rule": "Purchases up to $25,000 require Department Manager approval. $25,001 to $100,000 require CFO approval. $100,001 and above require Board approval."
+  },
+  {
+    "id": "POL-ROI-02",
+    "topic": "Financial Hurdle Rate & Payback Policy",
+    "keywords": ["roi", "payback", "npv", "return", "capex", "investment", "benefit"],
+    "rule": "All discretionary CapEx and software investments must target positive NPV (at 10% discount rate) and meet the minimum payback period requirements."
+  },
+  {
+    "id": "REG-CSRD-03",
+    "topic": "EU CSRD / ESRS & IFRS S2 Sustainability Reporting",
+    "keywords": ["csrd", "esrs", "ifrs", "s1", "s2", "sustainability", "climate", "ghg", "esg", "reporting"],
+    "rule": "Under EU CSRD/ESRS and IFRS S2, sustainability disclosures require Scope 1-3 GHG emissions reporting, climate risk assessment, and ESG performance metrics. Vendors providing SaaS platforms for ESG reporting must comply with these standards."
+  },
+  {
+    "id": "REG-SEC-04",
+    "topic": "SEC Item 106 & SaaS Third-Party Vendor Controls",
+    "keywords": ["sec", "cyber", "saas", "vendor", "cloud", "security", "soc2", "risk", "third-party"],
+    "rule": "Under SEC Item 106 and corporate vendor policy, any cloud/SaaS vendor handling sensitive financial data must provide SOC 2 Type II reports, demonstrate cybersecurity controls, and undergo annual risk assessments."
+  },
+  {
+    "id": "REG-BASEL-05",
+    "topic": "Basel III / IV Operational Risk & Capital Buffers",
+    "keywords": ["basel", "risk", "capital", "operational", "rwa", "trading", "compliance"],
+    "rule": "Basel III/IV requires operational risk controls around vendor resilience, modeled operational risk capital buffers, and stress testing for trading and treasury operations. Vendors must provide evidence of operational risk management practices."
+  }
+]
