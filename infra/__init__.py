@@ -1,0 +1,1 @@
+"""External services adapters (environment configuration , groq llm, langsmith tracing/tracking) """
