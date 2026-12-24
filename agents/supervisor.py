@@ -1,7 +1,5 @@
 """supervisor orchestration graph and the main run_council() entrypoint."""
 
-
-from tkinter import END
 import uuid
 
 from langchain_core.language_models import BaseChatModel
