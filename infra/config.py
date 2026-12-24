@@ -2,7 +2,7 @@
 
 from functools import lru_cache
 from pathlib import Path
-from pydantic_settings import BaseSettings, settingsConfigDict
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 # Project root directory (one level up from this file)
@@ -12,7 +12,7 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 class Settings(BaseSettings):
     """Central configuration for Groq cload, LangSmith and Guardrails"""
 
-    model_config = settingsConfigDict(
+    model_config = SettingsConfigDict(
         env_file = PROJECT_ROOT / ".env",
         env_file_encoding = "utf-8",
         extra = "ignore"
@@ -20,7 +20,7 @@ class Settings(BaseSettings):
 
     # Groq Cloud LLM
     groq_api_key: str = ""
-    groq_model: str = "groq-llm-13b-v1.0.0"
+    groq_model: str = "openai/gpt-oss-120b"
     groq_temperature: float = 0.0
     groq_max_retries: int = 3
 

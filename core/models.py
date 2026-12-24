@@ -2,7 +2,7 @@ from typing import Literal, Optional
 from pydantic import BaseModel, Field
 
 class ProposalInput(BaseModel):
-    """""Input describing a business, vendor or proposal for the ai council """"
+    """Input describing a business, vendor or proposal for the ai council """
 
     title:str = Field(..., description="The title of the proposal")
     department:str = Field(..., description="The department submitting the proposal")
@@ -27,18 +27,23 @@ class FinancialMetric(BaseModel):
 class DecisionMemo(BaseModel):
     """structured decision memo output"""
 
-    decision:Literal["approve", "reject"] = Field(..., description="The decision of Proposal")
-    risk_level:Literal["low", "medium", "high"] = Field(..., description="The risk level of the proposal")
-    doa_tier:Literal["1", "2", "3"] = Field(..., description="The delegation of authority tier for the proposal")
-    need_human_review:bool = Field(..., description="Whether the proposal needs human review")
-    executive_summary:str = Field(..., description="A brief executive summary of the proposal")
-    recommendded_action:str = Field(..., description="The recommended action for the proposal")
+    decision: Literal["APPROVE", "APPROVE_WITH_CONDITIONS", "REJECT", "ESCALATE"]
+    risk_level: Literal["LOW", "MEDIUM", "HIGH"]
+    doa_tier: str
+    needs_human_signoff: bool
+    signoff_reason: str
+    executive_summary: str
+    compliance_findings: list[str] = Field(default_factory=list)
+    financial_findings: list[str] = Field(default_factory=list)
+    market_findings: list[str] = Field(default_factory=list)
+    recommended_actions: list[str] = Field(default_factory=list)
+
 
 
 class AgentStepTrace(BaseModel):
     """Human-readable log entry of one agent tool for ui and CLI display"""
     speaker:str = Field(..., description="The speaker of the step trace")
-    step_type:Literal["tool", "reasoning"] = Field(..., description="The step type of agent step trace")
+    step_type: Literal["human", "ai", "tool", "system", "tool_call"] = Field(..., description="The step type of agent step trace")
     content:str = Field(..., description="The content of the step trace")
 
 

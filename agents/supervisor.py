@@ -1,13 +1,17 @@
 """supervisor orchestration graph and the main run_council() entrypoint."""
 
 
+from tkinter import END
 import uuid
 
 from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import BaseMessage, HumanMessage
-from langgraph_supervisor import create_supervisor
+from langchain_core.messages import BaseMessage, HumanMessage, SystemMessage
+from langgraph.graph import StateGraph, MessagesState, START, END
 
 from pydantic import BaseModel, Field
+
+from groq import BadRequestError
 
 from agents.workers import create_worker
 from core.models import AgentStepTrace, CouncilResult, DecisionMemo, ProposalInput
@@ -16,17 +20,11 @@ from infra.config import get_settings
 from infra.llm import get_groq_llm
 
 
-SUPERVISOR_PROMPT:str = """You are the Chair (Supervisor) of FinCouncil, an investment and compliance committee.
-For each proposal:
-1. Delegate to `compliance_auditor` to check DoA and regulatory rules.
-2. Delegate to `quant_analyst` to calculate NPV, ROI %, payback months, and DoA tier.
-3. Delegate to `market_researcher` to check external vendor/market context.
-4. Once all three specialists have reported back, write a concise committee summary covering:
-   - Recommended decision (APPROVE, APPROVE_WITH_CONDITIONS, REJECT, or ESCALATE)
-   - Risk level (LOW, MEDIUM, or HIGH)
-   - Key compliance, financial, and market findings
-   - Required next actions.
-Do not repeat worker calls once you have their reports."""
+SUPERVISOR_PROMPT: str = """You are the Chair of FinCouncil, an investment and compliance committee.
+You receive a proposal and three specialist reports. Write a concise committee summary:
+decision (APPROVE, APPROVE_WITH_CONDITIONS, REJECT, or ESCALATE), risk level (LOW, MEDIUM, or HIGH),
+key compliance, financial and market findings, and required next actions.
+Use ONLY facts found in the proposal and the reports. If a report has no data on a point, say it is unverified."""
 
 
 class _MemoDraft(BaseModel):
@@ -38,30 +36,52 @@ class _MemoDraft(BaseModel):
     compliance_findings: list[str] = Field(default_factory=list)
     financial_findings: list[str] = Field(default_factory=list)
     market_findings: list[str] = Field(default_factory=list)
-    recommended_action: list[str] = Field(default_factory=list)
+    recommended_actions: list[str] = Field(default_factory=list)
 
 
 def build_council_graph(llm: BaseChatModel):
-    """Build and compile the langgraph supervisor workflow.
+    """Run all specialists in a fixed order, then let the chair summarise.
 
     Accepting `llm` as an argument (Dependency Injection) lets tests swap in a Fake LLM."""
 
     workers = create_worker(llm)
-    workflow = create_supervisor(
-        agents=workers,
-        model=llm,
-        name="Council_chair",
-        system_prompt=SUPERVISOR_PROMPT,
-        output_mode="full_history"
-    )
 
-    return workflow.compile()
+    def as_node(agent):
+        def node(state: MessagesState):
+            # each specialist sees only the proposal, not the other agents' tool calls
+            result = agent.invoke({"messages": state["messages"][:1]})
+            return {"messages": result["messages"][1:]}
+
+        return node
+
+    def chair(state: MessagesState):
+        names = {agent.name for agent in workers}
+        reports = {m.name: m.content for m in state["messages"] if m.type == "ai" and m.name in names}
+        briefing = "\n\n".join(
+            [str(state["messages"][0].content)]
+            + [f"## {name} report\n{report}" for name, report in reports.items()]
+        )
+        reply = llm.invoke([SystemMessage(content=SUPERVISOR_PROMPT), HumanMessage(content=briefing)])
+        reply.name = "Council_chair"
+        return {"messages": [reply]}
+
+    graph = StateGraph(MessagesState)
+    previous = START
+    for agent in workers:
+        graph.add_node(agent.name, as_node(agent))
+        graph.add_edge(previous, agent.name)
+        previous = agent.name
+    graph.add_node("Council_chair", chair)
+    graph.add_edge(previous, "Council_chair")
+    graph.add_edge("Council_chair", END)
+
+    return graph.compile()
 
 
 def format_proposal_prompt(proposal: ProposalInput) -> str:
     """Format a ProposalInput into clear prompt for the supervisor agent."""
 
-    return {
+    return (
         f"Review this proposal:\n"
         f"Title: {proposal.title}\n"
         f"Department: {proposal.department}\n"
@@ -70,7 +90,7 @@ def format_proposal_prompt(proposal: ProposalInput) -> str:
         f"Expected Annual Benefit: ${proposal.expected_annual_benefit:,.2f}\n"
         f"Details: {proposal.description}\n"
         f"Project Horizon: {proposal.project_years}\n"
-    }
+    )
 
 
 def extract_trace(messeges: list[BaseMessage]) -> list[AgentStepTrace]:
@@ -108,7 +128,7 @@ def _synthesize_memo(
                 HumanMessage(
                     content=(
                         "Convert this FinCouncil committee review into the required structured memo.\n\n"
-                        f"Proposal: {proposal.title} (${proposal.amount_usd:,.2f})\n\n"
+                        f"Proposal: {proposal.title} (${proposal.amount:,.2f})\n\n"
                         f"Committee Output:\n{final_text}"
                     )
                 )
@@ -123,7 +143,7 @@ def _synthesize_memo(
         summary = draft.executive_summary
         compliance_findings = draft.compliance_findings
         financial_findings = draft.financial_findings
-        market_findings = draft.market_findings
+        market_findings = [f"[Unverified web research] {item}" for item in draft.market_findings]
         recommended_actions = draft.recommended_actions
     except Exception:
         # Fallback if a fake/minimal LLM does not implement structured output
@@ -136,7 +156,7 @@ def _synthesize_memo(
         recommended_actions = ["Review detailed agent trace before final sign-off."]
 
     needs_signoff, signoff_reason = evaluate_signoff_requirements(
-        amount_usd=proposal.amount,
+        amount=proposal.amount,
         decision=decision,
         risk_level=risk_level,
     )
@@ -152,4 +172,33 @@ def _synthesize_memo(
         financial_findings=financial_findings,
         market_findings=market_findings,
         recommended_actions=recommended_actions,
+    )
+
+
+def run_council(proposal: ProposalInput, llm: BaseChatModel | None = None) -> CouncilResult:
+    """Run the full committee on one proposal."""
+    llm = llm or get_groq_llm()
+    graph = build_council_graph(llm)
+    prompt = format_proposal_prompt(proposal)
+
+    for attempt in range(3):
+        run_id = uuid.uuid4()
+        try:
+            state = graph.invoke(
+                {"messages": [HumanMessage(content=prompt)]},
+                config={"run_id": run_id},
+            )
+            break
+        except BadRequestError as e:
+            # The model sometimes calls a tool that does not exist
+            if "tool_use_failed" not in str(e) or attempt == 2:
+                raise
+
+    messages = state["messages"]
+
+    return CouncilResult(
+        proposal=proposal,
+        memo=_synthesize_memo(llm, proposal, messages),
+        trace=extract_trace(messages),
+        run_id=str(run_id),
     )
