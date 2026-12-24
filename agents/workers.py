@@ -13,12 +13,15 @@ def create_worker(llm: BaseChatModel) -> list:
         model= llm,
         tools = [check_policy],
         name = "Compliance Auditor",
-        system_prompt = "You are a compliance auditor agent." \
-            " Your task is to ensure that all financial operations and" \
-            " decisions comply with relevant regulations and policies. " \
-            "You will use the provided tools to check for compliance " \
-            "issues and provide recommendations for corrective actions."
-            )
+        system_prompt =
+            "You are a compliance auditor. Check the proposal against company policies "\
+            "using the check_policy tool. check_policy is your ONLY tool: you cannot run code. "\
+            "Do not calculate NPV, ROI or payback; the quantitative analyst does that. "\
+            "Report compliance findings and required corrective actions only." \
+            " Keep your report under 250 words."
+
+    )
+
 
     quant_analyst = create_agent(
         model= llm,
@@ -28,18 +31,22 @@ def create_worker(llm: BaseChatModel) -> list:
             " Your task is to analyze financial data, perform calculations, " \
             "and provide insights based on quantitative methods. " \
             "You will use the provided tools to perform financial calculations " \
-            "and generate reports that support decision-making processes."
+            "and generate reports that support decision-making processes." \
+            " Keep your report under 250 words."
     )
 
     market_researcher = create_agent(
         model= llm,
         tools = [web_search],
         name = "Market Researcher",
-        system_prompt = "You are a market researcher agent." \
-            " Your task is to gather and analyze market data, trends, and " \
-            "competitor information. You will use the provided tools to search " \
-            "the web for relevant information and provide insights that inform " \
-            "strategic decisions and market positioning."
+        system_prompt = 
+            "You are a market researcher. Use the web_search tool to research the vendor and market. "\
+            "web_search is your ONLY tool. Report only facts that appear in the search results, with their URLs. "\
+            "If you find nothing about the vendor, say it could not be verified." \
+            " Run at most 2 searches." \
+            " Keep your report under 250 words." \
+            " If several companies share the vendor name, say the vendor identity is unverified." \
+            " Do not attribute a capability to the vendor unless a search result states it."
     )
 
     return [compliance_auditor, quant_analyst, market_researcher]   

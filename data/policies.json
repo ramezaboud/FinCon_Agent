@@ -9,7 +9,7 @@
     "id": "POL-ROI-02",
     "topic": "Financial Hurdle Rate & Payback Policy",
     "keywords": ["roi", "payback", "npv", "return", "capex", "investment", "benefit"],
-    "rule": "All discretionary CapEx and software investments must target positive NPV (at 10% discount rate) and meet the minimum payback period requirements."
+    "rule": "All discretionary CapEx and software investments must target positive NPV (at 10% discount rate) and a payback period of 24 months or less."
   },
   {
     "id": "REG-CSRD-03",

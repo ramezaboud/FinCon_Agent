@@ -18,7 +18,7 @@ def get_doa_tier(amount:float) -> str:
     elif amount <= DOA_CFO_THRESHOLD:
         return "tier 2 - Chief Financial Officer"
     else:
-        return "tier 3 - Chief Executive Officer, investment committee"
+        return "tier 3 - Board of Directors"
 
 
 def compute_financial_metrics(
@@ -34,7 +34,7 @@ def compute_financial_metrics(
     roi = (net_benefit / amount) * 100 if amount != 0 else None
 
     if expected_annual_benefit >0:
-        payback_months = amount / (expected_annual_benefit * 12)
+        payback_months = amount / expected_annual_benefit * 12
     else:
         payback_months = None
 
@@ -58,9 +58,9 @@ def evaluate_signoff_requirements(
 
     reason:list[str] = []
 
-    if amount > DOA_CFO_THRESHOLD:
-        reason.append("Amount exceeds CFO threshold")
-
+    if amount > DOA_CONTROLER_THRESHOLD:
+        reason.append("Amount requires CFO or Board approval")
+    
     if risk_level.lower() == "high":
         reason.append("risk level assessed as high")
 

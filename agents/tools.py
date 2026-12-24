@@ -2,7 +2,7 @@
 
 import json
 from pathlib import Path
-from language_core.tools import tool
+from langchain_core.tools import tool
 
 from core.rules import compute_financial_metrics, get_doa_tier, evaluate_signoff_requirements
 
@@ -19,9 +19,7 @@ def load_policies(policies_path:Path | None = None) -> list[dict]:
         return json.load(f)
     
 
-def search_policies_text(
-        topic:str, 
-        policies: list[dict], policies_path:Path | None = None) -> str:
+def search_policies_text(topic: str, policies_path: Path | None = None) -> str:
     """match topic query against policies.json and return readable clauses."""
 
     policies = load_policies(policies_path)
@@ -30,7 +28,7 @@ def search_policies_text(
     scored:list[tuple[int, dict]] = []
     for policy in policies:
         haystack = " ".join(
-            [policy.get("topic", ""), policy.get("rules", "")," ".join(policy.get("clauses", []))]
+            [policy.get("topic", ""), policy.get("rule", "")," ".join(policy.get("clauses", []))]
         ).lower()
         hits = sum(1 for token in tokens if token in haystack)
         if hits > 0:
@@ -38,24 +36,22 @@ def search_policies_text(
 
     # Sort by score (descending) and return the top matches
     scored.sort(key=lambda pair: pair[0], reverse=True)
+    top_items = [item for _, item in scored[:3]] or policies[:3]  # Return top 3 matches
 
-    top_items = [item for _, item in scored[:3] or policies[:3]]  # Return top 3 matches
-
-    lines = [f"{policy['id']} {policy['topic']}: {policy['rules']} {' '.join(policy.get('clauses', []))}" for policy in top_items]
+    lines = [f"{policy['id']} {policy['topic']}: {policy['rule']} {' '.join(policy.get('clauses', []))}" for policy in top_items]
 
     return "\n".join(lines)
 
 
-def check_policy(topic:str) -> str:
-    """lookup internal delegation of authority and regulatirty complaince tools"""
+def check_policy(topic: str) -> str:
+    """Return all internal delegation of authority and regulatory compliance policies."""
 
-    return search_policies_text(topic)
+    return "\n".join(f"{p['id']} {p['topic']}: {p['rule']}" for p in load_policies())
 
 
-def calculate_financial(amount:float,
-                        expected_annual_benefit:float,
-                        project_years:int,
-                        discount_rate:float = 0.10) -> str:
+def calculate_financial(amount: float,
+                        expected_annual_benefit: float,
+                        project_years: int) -> str:
     """calculate exact DOA APPROVAL TIER, NPV (10% discount), ROI and Payback Period for a given project"""
 
     metrics = compute_financial_metrics(amount,
@@ -68,22 +64,21 @@ def calculate_financial(amount:float,
 
 
 @tool
-def web_search(query:str)-> str:
-    """search the web for vendor reputation, SaaS compplance or marckting pricing"""
+def web_search(query: str) -> str:
+    """Search the web for vendor reputation, SaaS compliance or market pricing."""
 
     try:
-        from ddgs import DDGS   #DUCDUCO Search
+        from ddgs import DDGS
 
         with DDGS() as ddgs:
-            results = list(ddgs.text(query, max_results=5))
+            results = list(ddgs.text(query, max_results=3))
         if not results:
-            return "No results fount for query: " + query
-        
-        formatted = [{
-            f"{r.get('item','result')} : {r.get('body','')} (URL: {r.get('url','')})" for r in results
-        }]
+            return "No results found for query: " + query
 
-        return "\n".join(formatted)
-    
+        return "\n".join(
+            f"{r.get('title', 'result')}: {r.get('body', '')[:300]} (URL: {r.get('href', '')})"
+            for r in results
+        )
+
     except Exception as e:
-        return f"Error during web search: {str(e)}"
+        return f"Error during web search: {e}"
